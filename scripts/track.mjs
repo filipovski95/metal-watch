@@ -208,7 +208,10 @@ for (const [name, rule] of Object.entries(cfg.rules || {})) {
 }
 
 // example alerts (run the workflow with "Send example alerts" ticked)
-if (process.argv.includes('--examples')) {
+const EX_FLAG = path.join(ROOT, '.send-examples');
+const wantExamples = process.argv.includes('--examples') || (await fs.access(EX_FLAG).then(() => true, () => false));
+if (wantExamples) {
+  await fs.rm(EX_FLAG, { force: true });
   for (const [name, rule] of Object.entries(cfg.rules || {})) {
     const step = rule.stepPercent || 2, sign = rule.direction === 'up' ? 1 : -1;
     const ch = sign * (step + 0.4);
