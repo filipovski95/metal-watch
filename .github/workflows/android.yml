@@ -20,7 +20,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Point the app at this repo's live data
-        run: echo "window.MW_CONFIG = { repo: '${GITHUB_REPOSITORY}' };" > docs/app-config.js
+        run: |
+          echo "window.MW_CONFIG = { repo: '${GITHUB_REPOSITORY}' };" > docs/app-config.js
       - name: Install Capacitor
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
       - name: Create Android project
