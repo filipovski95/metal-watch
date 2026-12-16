@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DATA = path.join(ROOT, 'docs', 'data');
+await fs.mkdir(DATA, { recursive: true });
 const cfg = JSON.parse(await fs.readFile(path.join(ROOT, 'config.json'), 'utf8'));
 const CUR = (cfg.localCurrency || 'MKD').toUpperCase();
 const cur = CUR.toLowerCase();
