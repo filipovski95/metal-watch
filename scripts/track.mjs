@@ -155,6 +155,33 @@ for (const [name, a] of Object.entries(ASSETS)) {
 }
 
 // ---------- 4. alerts ("every 2% step") ----------
+const WIN = { '1h': 'the last hour', '24h': 'the last 24 hours', '7d': 'the last 7 days', '30d': 'the last 30 days', '1y': 'the last year' };
+const NAMES = { gold: 'Gold', silver: 'Silver', usd: MEASURE === 'DXY' ? 'The US dollar' : `The dollar (vs ${CUR})` };
+function nowText(name) {
+  if (name === 'usd') return MEASURE === 'DXY' ? `Dollar Index now ${fmt(point.u)}` : `Now 1 USD = ${fmt(point.u, 3)} ${CUR}`;
+  const k = ASSETS[name].key, g = point[k] / 31.1034768;
+  return `Now $${fmt(point[k])} per ounce ($${fmt(g)} per gram${point.l ? `, ${fmt(g * point.l, 0)} ${CUR}` : ''})`;
+}
+function alertMessage(name, rule, top, hits, example = false) {
+  const a = ASSETS[name];
+  const step = rule.stepPercent || 2, down = rule.direction !== 'up';
+  const passed = Math.max(1, top.level) * step;
+  const verb = down ? 'dropped' : (name === 'usd' ? 'grew' : 'rose');
+  const others = hits.filter((h) => h !== top).map((h) => `${down ? 'Down' : 'Up'} ${fmt(Math.abs(h.ch), 1)}% in ${WIN[h.w]}`);
+  return {
+    title: `${example ? 'Example: ' : ''}${a.emoji} ${NAMES[name]} ${verb} more than ${passed}%`,
+    message: [
+      `${down ? 'Down' : 'Up'} ${fmt(Math.abs(top.ch), 1)}% in ${WIN[top.w]}`,
+      ...others,
+      nowText(name),
+      `Next alert if it ${down ? 'drops' : 'rises'} ${passed + step}%`,
+    ].join('\n'),
+    priority: top.level >= 2 ? 5 : 4,
+    tags: [down ? 'chart_with_downwards_trend' : 'chart_with_upwards_trend'],
+    record: example ? null : { t: point.t, asset: name, window: top.w, change: top.ch, price: point[a.key], level: top.level },
+  };
+}
+
 const state = await readJSON('state.json', { steps: {}, lastSummary: null });
 let alerts = await readJSON('alerts.json', []);
 const outgoing = [];
@@ -177,17 +204,16 @@ for (const [name, rule] of Object.entries(cfg.rules || {})) {
   }
   if (!hits.length) continue;
   const top = hits.sort((x, y) => Math.abs(y.ch) - Math.abs(x.ch))[0];
-  const arrow = sign < 0 ? '▼' : '▲';
-  const word = sign < 0 ? 'dropped' : 'rose';
-  const price = name === 'usd' ? (MEASURE === 'DXY' ? `Dollar Index ${fmt(point.u)}` : `1 USD = ${fmt(point.u, 3)} ${CUR}`) : `$${fmt(point[a.key])} / oz`;
-  const lines = hits.map((h) => `${arrow} ${fmt(Math.abs(h.ch))}% in ${h.w}`).join('\n');
-  outgoing.push({
-    title: `${a.emoji} ${a.label} ${word} ${fmt(Math.abs(top.ch), 1)}% (${top.w})`,
-    message: `${price}\n${lines}`,
-    priority: top.level >= 2 ? 5 : 4,
-    tags: [sign < 0 ? 'chart_with_downwards_trend' : 'chart_with_upwards_trend'],
-    record: { t: point.t, asset: name, window: top.w, change: top.ch, price: point[a.key], level: top.level },
-  });
+  outgoing.push(alertMessage(name, rule, top, hits));
+}
+
+// example alerts (run the workflow with "Send example alerts" ticked)
+if (process.argv.includes('--examples')) {
+  for (const [name, rule] of Object.entries(cfg.rules || {})) {
+    const step = rule.stepPercent || 2, sign = rule.direction === 'up' ? 1 : -1;
+    const ch = sign * (step + 0.4);
+    outgoing.push(alertMessage(name, rule, { w: '24h', ch, level: 1 }, [{ w: '24h', ch, level: 1 }], true));
+  }
 }
 
 // daily summary at the configured local hour
@@ -206,6 +232,7 @@ if (cfg.dailySummaryHour != null && localHour >= cfg.dailySummaryHour && state.l
 
 for (const n of outgoing) {
   if (n.record) alerts.unshift(n.record);
+  await new Promise((r) => setTimeout(r, 400));
   if (DRY || !TOPIC) { console.log('[notify]', n.title, '|', n.message); continue; }
   try {
     const r = await fetch(NTFY, {

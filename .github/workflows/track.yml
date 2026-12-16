@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '*/15 * * * *'   # every 15 minutes (GitHub may delay a few minutes)
   workflow_dispatch:
+    inputs:
+      examples:
+        description: 'Send example alerts to my phone'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['config.json', 'scripts/**']
@@ -22,7 +27,7 @@ jobs:
       - name: Fetch prices, check alerts
         env:
           NTFY_TOPIC: ${{ vars.NTFY_TOPIC }}
-        run: node scripts/track.mjs
+        run: node scripts/track.mjs ${{ inputs.examples && '--examples' || '' }}
       - name: Save data
         run: |
           git config user.name  "metal-watch-bot"
