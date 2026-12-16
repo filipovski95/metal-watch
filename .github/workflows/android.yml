@@ -23,9 +23,13 @@ jobs:
         run: |
           echo "window.MW_CONFIG = { repo: '${GITHUB_REPOSITORY}' };" > docs/app-config.js
       - name: Install Capacitor
-        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app-launcher@7
       - name: Create Android project
-        run: npx cap add android
+        run: |
+          npx cap add android
+          # let the app check whether ntfy is installed and open Google Play / ntfy links
+          sed -i 's|<application|<queries>\n        <package android:name="io.heckel.ntfy" />\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="market" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="ntfy" /></intent>\n    </queries>\n    <application|' android/app/src/main/AndroidManifest.xml
+          grep -A4 "<queries>" android/app/src/main/AndroidManifest.xml
       - name: App icon & splash
         continue-on-error: true
         run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#0c0d10' --iconBackgroundColorDark '#0c0d10' --splashBackgroundColor '#0c0d10' --splashBackgroundColorDark '#0c0d10'

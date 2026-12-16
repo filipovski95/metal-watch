@@ -24,6 +24,7 @@
 <main>
   <!-- MARKETS -->
   <section id="tab-markets" class="tab active">
+    <button class="setup-banner hidden" id="setupBanner">🔔 <span><b>Finish alert setup</b><br><small id="setupBannerTxt">Install ntfy to get price alerts</small></span><em>›</em></button>
     <div class="toggles">
       <div class="seg" id="curSeg"><button data-v="USD" class="on">USD</button><button data-v="LOCAL" id="localBtn">MKD</button></div>
       <div class="seg" id="unitSeg"><button data-v="oz" class="on">oz</button><button data-v="g">gram</button><button data-v="kg">kg</button></div>
@@ -57,8 +58,9 @@
       <h2>🔔 Phone alerts</h2>
       <p>Alerts are sent from GitHub to the free <b>ntfy</b> app, so they reach your phone even when this app is closed.</p>
       <ol class="steps">
-        <li><a class="pill gold" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">1 · Get ntfy on Google Play</a></li>
-        <li><a class="pill gold" id="subLink" href="#">2 · Subscribe to my alerts</a></li>
+        <li><button class="pill gold" id="openSetup">Open the setup guide</button></li>
+        <li><a class="pill" id="playLink" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">1 · Get ntfy on Google Play</a></li>
+        <li><a class="pill" id="subLink" href="#">2 · Subscribe to my alerts</a></li>
         <li><button class="pill" id="testBtn">3 · Send a test alert</button></li>
       </ol>
       <p class="muted small">If step 2 doesn't open ntfy, open ntfy, tap <b>+</b> and type the topic: <code id="topicName">…</code></p>
@@ -102,6 +104,18 @@
   <button data-tab="wallet"><span>💰</span>Wallet</button>
 </nav>
 
+<div id="setup" class="sheet-wrap hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2 id="setupTitle">🔔 Set up price alerts</h2>
+    <p class="muted small">Alerts come through the free <b>ntfy</b> app, so they reach you even when Metal Watch is closed. It takes 1 minute.</p>
+    <div class="sstep" id="st1"><i>1</i><div><b>Install ntfy</b><small id="st1txt">Free app from Google Play</small></div><button class="pill gold" id="st1btn">Get it on Google Play</button></div>
+    <div class="sstep" id="st2"><i>2</i><div><b>Subscribe to your alerts</b><small>Opens ntfy, then tap <b>Subscribe</b></small></div><button class="pill gold" id="st2btn">Subscribe</button></div>
+    <div class="sstep" id="st3"><i>3</i><div><b>Send a test alert</b><small>Check that your phone gets it</small></div><button class="pill" id="st3btn">Test</button></div>
+    <p class="muted small tip">Tip: in ntfy, allow notifications when asked, so alerts can show on your lock screen.</p>
+    <div class="sheet-actions"><button class="pill" id="setupLater">Later</button><button class="pill gold" id="setupDone">All done ✓</button></div>
+  </div>
+</div>
 <div id="toast" class="toast"></div>
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="app.js"></script>

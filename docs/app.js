@@ -292,14 +292,13 @@ function renderAlerts() {
   const server = (S.latest?.ntfyServer || 'https://ntfy.sh').replace(/\/$/, '');
   const host = server.replace(/^https?:\/\//, '');
   $('#topicName').textContent = topic ? `${topic}` : '—';
+  Setup.topic = topic; Setup.server = server; Setup.host = host;
   $('#subLink').href = topic ? `ntfy://${host}/${topic}` : '#';
-  $('#testBtn').onclick = async () => {
-    if (!topic) return toast('No alert topic yet');
-    try {
-      const r = await fetch(server, { method: 'POST', body: JSON.stringify({ topic, title: '✅ Metal Watch test', message: 'Alerts are working. You will be notified when prices move.', tags: ['white_check_mark'], priority: 3 }) });
-      toast(r.ok ? 'Test sent — check your phone' : 'Test failed (' + r.status + ')');
-    } catch { toast('Could not send test'); }
-  };
+  $('#subLink').onclick = (e) => { e.preventDefault(); Setup.subscribe(); };
+  $('#playLink').onclick = (e) => { e.preventDefault(); Setup.openPlay(); };
+  $('#testBtn').onclick = () => Setup.test();
+  $('#openSetup').onclick = () => Setup.open();
+  Setup.refresh();
   if (REPO) $('#editRules').href = `https://github.com/${REPO}/edit/main/config.json`; else $('#editRules').classList.add('hidden');
   const rules = S.latest?.rules || {};
   $('#rules').innerHTML = Object.entries(rules).map(([n, r]) => {
@@ -317,6 +316,77 @@ function renderAlerts() {
   const seen = store.get('seen', '');
   $('#alertDot').classList.toggle('hidden', !(list[0] && list[0].t > seen));
 }
+
+// ---------- alert setup guide (ntfy) ----------
+const NTFY_PKG = 'io.heckel.ntfy';
+const PLAY_WEB = 'https://play.google.com/store/apps/details?id=' + NTFY_PKG;
+const Setup = {
+  topic: '', server: 'https://ntfy.sh', host: 'ntfy.sh', installed: null,
+  st: store.get('setup', { sub: false, test: false, done: false, later: 0 }),
+  save() { store.set('setup', this.st); },
+  native() { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); },
+  launcher() {
+    const C = window.Capacitor; if (!this.native()) return null;
+    try { return (C.Plugins && C.Plugins.AppLauncher) || (C.registerPlugin && C.registerPlugin('AppLauncher')); } catch { return null; }
+  },
+  async openUrl(url, fallback) {
+    const L = this.launcher();
+    if (L) { try { await L.openUrl({ url }); return true; } catch {} }
+    if (fallback) { window.open(fallback, '_blank'); return true; }
+    location.href = url; return true;
+  },
+  async checkInstalled() {
+    const L = this.launcher();
+    if (!L) return (this.installed = null); // can't tell in a web browser
+    try { this.installed = !!(await L.canOpenUrl({ url: NTFY_PKG })).value; } catch { this.installed = null; }
+    return this.installed;
+  },
+  openPlay() { this.openUrl('market://details?id=' + NTFY_PKG, this.native() ? null : PLAY_WEB); },
+  subscribe() {
+    if (!this.topic) return toast('Alerts are still being set up, try again in a minute');
+    if (this.installed === false) { toast('Install ntfy first'); return this.openPlay(); }
+    this.st.sub = true; this.save(); this.refresh();
+    this.openUrl(`ntfy://${this.host}/${this.topic}`);
+  },
+  async test() {
+    if (!this.topic) return toast('No alert topic yet');
+    try {
+      const r = await fetch(this.server, { method: 'POST', body: JSON.stringify({ topic: this.topic, title: '✅ Metal Watch test', message: 'Alerts are working. You will be notified when prices move.', tags: ['white_check_mark'], priority: 3 }) });
+      if (r.ok) { this.st.test = true; this.save(); this.refresh(); toast('Test sent — check your notifications'); }
+      else toast('Test failed (' + r.status + ')');
+    } catch { toast('Could not send the test — check your internet'); }
+  },
+  open() { $('#setup').classList.remove('hidden'); this.checkInstalled().then(() => this.refresh()); },
+  close() { $('#setup').classList.add('hidden'); },
+  refresh() {
+    const inst = this.installed === true || (this.installed === null && (this.st.sub || this.st.test));
+    const step = (id, done) => $('#' + id).classList.toggle('done', !!done);
+    step('st1', inst); step('st2', this.st.sub); step('st3', this.st.test);
+    $('#st1txt').textContent = this.installed === true ? 'Installed ✓' : this.installed === false ? 'Not installed yet — tap to get it' : 'Free app from Google Play';
+    $('#st1btn').textContent = this.installed === true ? 'Open Play' : 'Get it on Google Play';
+    const allDone = this.st.done || (this.st.sub && this.st.test);
+    $('#setupBanner').classList.toggle('hidden', allDone);
+    $('#setupBannerTxt').textContent = this.installed === false ? 'ntfy is missing — tap to install it' : !this.st.sub ? 'Subscribe in ntfy to get price alerts' : 'Send a test alert to finish';
+  },
+  init() {
+    $('#st1btn').onclick = () => this.openPlay();
+    $('#st2btn').onclick = () => this.subscribe();
+    $('#st3btn').onclick = () => this.test();
+    $('#setupLater').onclick = () => { this.st.later = Date.now(); this.save(); this.close(); };
+    $('#setupDone').onclick = () => { this.st.done = true; this.save(); this.close(); this.refresh(); toast('Alerts are set up 🎉'); };
+    $('#setupBanner').onclick = () => this.open();
+    $('#setup').onclick = (e) => { if (e.target.id === 'setup') this.close(); };
+    // come back from Google Play / ntfy → re-check
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.checkInstalled().then(() => this.refresh()); });
+    this.checkInstalled().then(() => {
+      this.refresh();
+      // ntfy uninstalled later? show setup again
+      if (this.installed === false && this.st.done) { this.st.done = false; this.save(); this.refresh(); }
+      const snoozed = Date.now() - (this.st.later || 0) < 3 * 864e5;
+      if (!this.st.done && !(this.st.sub && this.st.test) && !snoozed) setTimeout(() => this.open(), 900);
+    });
+  },
+};
 
 // ---------- wallet ----------
 function renderWallet() {
@@ -367,6 +437,7 @@ function init() {
   $('#installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').classList.add('hidden'); };
   if ('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const c = store.get('cache', null); if (c?.hist) { Object.assign(S, { hist: c.hist, latest: c.latest, alerts: c.alerts || [] }); renderAll(); }
+  Setup.init();
   load(); liveTick();
   setInterval(load, 5 * 60e3); setInterval(liveTick, 60e3);
   setInterval(() => S.latest && ($('#updated').textContent = 'Updated ' + ago(S.latest.updatedAt)), 30e3);
