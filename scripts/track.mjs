@@ -215,7 +215,8 @@ if (wantExamples) {
   for (const [name, rule] of Object.entries(cfg.rules || {})) {
     const step = rule.stepPercent || 2, sign = rule.direction === 'up' ? 1 : -1;
     const ch = sign * (step + 0.4);
-    outgoing.push(alertMessage(name, rule, { w: '24h', ch, level: 1 }, [{ w: '24h', ch, level: 1 }], true));
+    const h = { w: '24h', ch, level: 1 };
+    outgoing.push(alertMessage(name, rule, h, [h], true));
   }
 }
 
