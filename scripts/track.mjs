@@ -9,6 +9,7 @@ await fs.mkdir(DATA, { recursive: true });
 const cfg = JSON.parse(await fs.readFile(path.join(ROOT, 'config.json'), 'utf8'));
 const CUR = (cfg.localCurrency || 'MKD').toUpperCase();
 const cur = CUR.toLowerCase();
+const MEASURE = (cfg.dollarMeasure || 'DXY').toUpperCase(); // 'DXY' or 'LOCAL'
 const TOPIC = process.env.NTFY_TOPIC || cfg.ntfyTopic;
 const NTFY = (cfg.ntfyServer || 'https://ntfy.sh').replace(/\/$/, '');
 const REPO = process.env.GITHUB_REPOSITORY || 'owner/metal-watch';
@@ -19,7 +20,7 @@ const DRY = process.argv.includes('--dry');
 const ASSETS = {
   gold:   { key: 'g', label: 'Gold',   emoji: '🥇', unit: 'USD/oz' },
   silver: { key: 's', label: 'Silver', emoji: '🥈', unit: 'USD/oz' },
-  usd:    { key: 'u', label: `Dollar (USD/${CUR})`, emoji: '💵', unit: CUR },
+  usd:    { key: 'u', label: MEASURE === 'DXY' ? 'US Dollar Index' : `Dollar (USD/${CUR})`, emoji: '💵', unit: MEASURE === 'DXY' ? 'DXY' : CUR },
 };
 
 // ---------- helpers ----------
@@ -60,6 +61,14 @@ async function fxTable(date = 'latest') {
   return null;
 }
 
+// US Dollar Index from the official ICE formula (rates are "per 1 USD")
+function dxy(t) {
+  const k = ['eur', 'jpy', 'gbp', 'cad', 'sek', 'chf'];
+  if (!t || k.some((c) => !(t[c] > 0))) return null;
+  return 50.14348112 * t.eur ** 0.576 * t.jpy ** 0.136 * t.gbp ** 0.119 * t.cad ** 0.091 * t.sek ** 0.042 * t.chf ** 0.036;
+}
+const dollarOf = (t) => (MEASURE === 'DXY' ? dxy(t) : t?.[cur]);
+
 // ---------- 1. current prices ----------
 let fxCache;
 const fx = async () => (fxCache ??= await fxTable('latest'));
@@ -71,17 +80,17 @@ const silver = await first('silver', [
   async () => (await getJSON('https://api.gold-api.com/price/XAG')).price,
   async () => 1 / (await fx()).xag,
 ]);
-const usd = await first('usd', [
-  async () => (await getJSON('https://open.er-api.com/v6/latest/USD')).rates[CUR],
-  async () => (await fx())[cur],
-]);
-console.log({ gold, silver, usd, currency: CUR });
+let erCache;
+const er = async () => (erCache ??= Object.fromEntries(Object.entries((await getJSON('https://open.er-api.com/v6/latest/USD')).rates).map(([k, v]) => [k.toLowerCase(), v])));
+const usd = await first('usd', [async () => dollarOf(await er()), async () => dollarOf(await fx())]);
+const local = await first('local', [async () => (await er())[cur], async () => (await fx())[cur]]);
+console.log({ gold, silver, usd, local, measure: MEASURE, currency: CUR });
 if (!gold && !silver && !usd) { console.error('All sources failed — nothing to save.'); process.exit(0); }
 
 // ---------- 2. history ----------
 const now = new Date();
 let hist = await readJSON('history.json', null);
-if (!hist || hist.currency !== CUR) hist = { currency: CUR, daily: [], intraday: [] };
+if (!hist || hist.currency !== CUR || hist.measure !== MEASURE) hist = { currency: CUR, measure: MEASURE, daily: [], intraday: [] };
 
 if (hist.daily.length < 30) {
   console.log('Backfilling one year of daily history…');
@@ -93,7 +102,8 @@ if (hist.daily.length < 30) {
     const batch = todo.slice(i, i + 10);
     const res = await Promise.all(batch.map((d) => fxTable(d).catch(() => null)));
     res.forEach((t, k) => {
-      if (t?.xau && t?.xag && t?.[cur]) hist.daily.push({ d: batch[k], g: round(1 / t.xau, 2), s: round(1 / t.xag, 3), u: round(t[cur], 4) });
+      const u = dollarOf(t);
+      if (t?.xau && t?.xag && u && t?.[cur]) hist.daily.push({ d: batch[k], g: round(1 / t.xau, 2), s: round(1 / t.xag, 3), u: round(u, 4), l: round(t[cur], 4) });
     });
   }
   hist.daily.sort((a, b) => a.d.localeCompare(b.d));
@@ -106,12 +116,13 @@ const point = {
   g: gold ? round(gold, 2) : last.g,
   s: silver ? round(silver, 3) : last.s,
   u: usd ? round(usd, 4) : last.u,
+  l: local ? round(local, 4) : last.l,
 };
 hist.intraday.push(point);
 hist.intraday = hist.intraday.filter((p) => now - new Date(p.t) <= 8 * 864e5);
 const today = isoDay(now);
 const dIdx = hist.daily.findIndex((p) => p.d === today);
-const dayPoint = { d: today, g: point.g, s: point.s, u: point.u };
+const dayPoint = { d: today, g: point.g, s: point.s, u: point.u, l: point.l };
 if (dIdx >= 0) hist.daily[dIdx] = dayPoint; else hist.daily.push(dayPoint);
 hist.daily = hist.daily.slice(-3650);
 hist.updatedAt = point.t;
@@ -168,7 +179,7 @@ for (const [name, rule] of Object.entries(cfg.rules || {})) {
   const top = hits.sort((x, y) => Math.abs(y.ch) - Math.abs(x.ch))[0];
   const arrow = sign < 0 ? '▼' : '▲';
   const word = sign < 0 ? 'dropped' : 'rose';
-  const price = name === 'usd' ? `1 USD = ${fmt(point.u, 3)} ${CUR}` : `$${fmt(point[a.key])} / oz`;
+  const price = name === 'usd' ? (MEASURE === 'DXY' ? `Dollar Index ${fmt(point.u)}` : `1 USD = ${fmt(point.u, 3)} ${CUR}`) : `$${fmt(point[a.key])} / oz`;
   const lines = hits.map((h) => `${arrow} ${fmt(Math.abs(h.ch))}% in ${h.w}`).join('\n');
   outgoing.push({
     title: `${a.emoji} ${a.label} ${word} ${fmt(Math.abs(top.ch), 1)}% (${top.w})`,
@@ -186,7 +197,7 @@ if (cfg.dailySummaryHour != null && localHour >= cfg.dailySummaryHour && state.l
   const c = (n) => { const v = changes[n]['24h']; return v == null ? '' : ` (${v >= 0 ? '+' : ''}${fmt(v)}%)`; };
   outgoing.push({
     title: '☀️ Daily metals & dollar report',
-    message: `🥇 Gold $${fmt(point.g)}${c('gold')}\n🥈 Silver $${fmt(point.s)}${c('silver')}\n💵 1 USD = ${fmt(point.u, 3)} ${CUR}${c('usd')}\nGold/Silver ratio ${fmt(point.g / point.s, 1)}`,
+    message: `🥇 Gold $${fmt(point.g)}${c('gold')}\n🥈 Silver $${fmt(point.s)}${c('silver')}\n💵 Dollar Index ${fmt(point.u)}${c('usd')}\n💱 1 USD = ${fmt(point.l, 2)} ${CUR}\nGold/Silver ratio ${fmt(point.g / point.s, 1)}`,
     priority: 2,
     tags: ['sunny'],
   });
@@ -210,7 +221,7 @@ alerts = alerts.slice(0, 200);
 await writeJSON('alerts.json', alerts);
 await writeJSON('state.json', state);
 await writeJSON('latest.json', {
-  updatedAt: point.t, currency: CUR, prices: { gold: point.g, silver: point.s, usd: point.u }, changes,
+  updatedAt: point.t, currency: CUR, measure: MEASURE, prices: { gold: point.g, silver: point.s, usd: point.u, local: point.l }, changes,
   rules: cfg.rules, topic: TOPIC, ntfyServer: NTFY,
 });
 console.log('Saved.', changes);

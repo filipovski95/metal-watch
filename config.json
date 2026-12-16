@@ -1,12 +1,35 @@
 {
+  "dollarMeasure": "DXY",
   "localCurrency": "MKD",
   "ntfyServer": "https://ntfy.sh",
   "ntfyTopic": "metalwatch-d733cdbde467",
   "timezone": "America/New_York",
   "dailySummaryHour": 8,
   "rules": {
-    "gold":   { "direction": "down", "stepPercent": 2, "windows": ["24h", "7d"] },
-    "silver": { "direction": "down", "stepPercent": 2, "windows": ["24h", "7d"] },
-    "usd":    { "direction": "up",   "stepPercent": 2, "windows": ["24h", "7d", "30d"] }
+    "gold": {
+      "direction": "down",
+      "stepPercent": 2,
+      "windows": [
+        "24h",
+        "7d"
+      ]
+    },
+    "silver": {
+      "direction": "down",
+      "stepPercent": 2,
+      "windows": [
+        "24h",
+        "7d"
+      ]
+    },
+    "usd": {
+      "direction": "up",
+      "stepPercent": 2,
+      "windows": [
+        "24h",
+        "7d",
+        "30d"
+      ]
+    }
   }
 }

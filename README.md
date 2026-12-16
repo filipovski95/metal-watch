@@ -6,7 +6,7 @@ Runs free on GitHub. Every 15 minutes it checks **gold**, **silver** and the **U
 |---|---|---|
 | 🥇 Gold | drops **2%** (over 24 h or 7 days) | at every further 2% (−4%, −6%…) |
 | 🥈 Silver | drops **2%** (over 24 h or 7 days) | at every further 2% |
-| 💵 Dollar | rises **2%** vs. your currency (24 h, 7 d or 30 d) | at every further 2% |
+| 💵 US Dollar Index (DXY) | rises **2%** (24 h, 7 d or 30 d) | at every further 2% |
 
 Plus one ☀️ **daily report** every morning.
 
@@ -17,7 +17,8 @@ Plus one ☀️ **daily report** every morning.
 
 ## ⚙️ Change the rules
 Edit [`config.json`](config.json) (the pencil icon on GitHub works from a phone):
-- `localCurrency`: what the dollar is measured against (`MKD`, `EUR`, `RSD`, `GBP`…)
+- `dollarMeasure`: `DXY` (US Dollar Index) or `LOCAL` (dollar vs. your `localCurrency`)
+- `localCurrency`: currency for showing prices and your holdings (`MKD`, `EUR`…)
 - `stepPercent`: the alert size (2 = every 2%)
 - `windows`: time frames to compare (`24h`, `7d`, `30d`)
 - `dailySummaryHour` + `timezone`: when the morning report arrives

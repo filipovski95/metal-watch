@@ -37,6 +37,8 @@ const nf = (v, d = 2) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleS
 const sgn = (v, d = 2) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), d) + '%';
 const cls = (v) => v > 0 ? 'up' : v < 0 ? 'down' : '';
 const LOC = () => S.latest?.currency || S.hist?.currency || 'MKD';
+const DXY = () => (S.latest?.measure || S.hist?.measure) === 'DXY';
+const fxOf = (p) => p.l || S.latest?.prices?.local || (DXY() ? 1 : p.u) || 1;
 const unitDiv = () => S.unit === 'g' ? OZ_G : S.unit === 'kg' ? OZ_G / 1000 : 1;
 function digits(v) { return v >= 100000 ? 0 : v >= 1 ? 2 : 4; }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
@@ -52,24 +54,24 @@ function disp(name, p) {
   const a = ASSETS[name]; const v = p[a.key];
   if (v == null) return null;
   if (!a.metal) return v;
-  const fx = S.cur === 'LOCAL' ? (p.u || S.latest?.prices?.usd || 1) : 1;
+  const fx = S.cur === 'LOCAL' ? fxOf(p) : 1;
   return (v * fx) / unitDiv();
 }
 function nowPoint() {
   const p = { ...(S.hist?.intraday?.at(-1) || {}) };
   const L = S.latest?.prices;
-  if (L) { p.g = L.gold; p.s = L.silver; p.u = L.usd; }
+  if (L) { p.g = L.gold; p.s = L.silver; p.u = L.usd; if (L.local) p.l = L.local; }
   if (S.live.g) p.g = S.live.g;
   if (S.live.s) p.s = S.live.s;
   return p;
 }
 function unitLabel(name) {
-  if (!ASSETS[name].metal) return LOC() + ' per USD';
+  if (!ASSETS[name].metal) return DXY() ? 'Index (DXY)' : LOC() + ' per USD';
   return (S.cur === 'LOCAL' ? LOC() : 'USD') + ' / ' + (S.unit === 'oz' ? 'oz' : S.unit);
 }
 function priceText(name, v) {
   if (v == null) return '—';
-  if (!ASSETS[name].metal) return nf(v, 3);
+  if (!ASSETS[name].metal) return nf(v, DXY() ? 2 : 3);
   const sym = S.cur === 'LOCAL' ? '' : '$';
   return sym + nf(v, digits(v)) + (S.cur === 'LOCAL' ? ' ' + LOC() : '');
 }
@@ -212,7 +214,7 @@ function pointsFor(range) {
   else if (range === '1W') { pts = intr(7); if (pts.length < 8) pts = daily(8); }
   else pts = daily({ '1M': 31, '3M': 92, '1Y': 366, MAX: 0 }[range]);
   // replace the newest point with the freshest price so charts end "now"
-  const np = nowPoint(); if (pts.length) Object.assign(pts[pts.length - 1], { g: np.g, s: np.s, u: np.u });
+  const np = nowPoint(); if (pts.length) Object.assign(pts[pts.length - 1], { g: np.g, s: np.s, u: np.u, l: np.l });
   const out = []; let lastT = -1;
   for (const p of pts) { if (p.time > lastT) { out.push(p); lastT = p.time; } }
   return out;
@@ -262,7 +264,7 @@ function renderStats() {
   const mean = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
   const sd = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / (rets.length || 1)) * 100;
   const fromHi = (last / hi - 1) * 100;
-  const short = (x) => S.sel === 'usd' ? nf(x, 3) : nf(x, digits(x));
+  const short = (x) => S.sel === 'usd' ? nf(x, DXY() ? 2 : 3) : nf(x, digits(x));
   $('#stats').innerHTML = [
     ['High', short(hi)], ['Low', short(lo)], ['From high', `<span class="${cls(fromHi)}" style="color:var(--${fromHi < 0 ? 'down' : 'up'})">${sgn(fromHi)}</span>`], ['Swings', nf(sd, 2) + '%'],
   ].map(([k, x]) => `<div class="stat"><b>${x}</b><span>${k}</span></div>`).join('');
@@ -309,7 +311,7 @@ function renderAlerts() {
   const list = S.alerts || [];
   $('#history').innerHTML = list.length ? list.slice(0, 60).map((x) => {
     const a = ASSETS[x.asset] || {};
-    const price = x.asset === 'usd' ? nf(x.price, 3) + ' ' + LOC() : '$' + nf(x.price, 2);
+    const price = x.asset === 'usd' ? (DXY() ? 'DXY ' + nf(x.price, 2) : nf(x.price, 3) + ' ' + LOC()) : '$' + nf(x.price, 2);
     return `<div class="item"><span>${a.icon || '•'}</span><div><b>${a.label || x.asset} ${sgn(x.change)}</b> <span class="muted small">in ${x.window}</span><br><span class="muted small">${price}</span></div><span class="muted small">${ago(x.t)}</span></div>`;
   }).join('') : '<div class="empty">No alerts yet — you\'ll see every alert here.</div>';
   const seen = store.get('seen', '');
@@ -324,17 +326,18 @@ function renderWallet() {
   const vg = (g / OZ_G) * p.g, vs = (s / OZ_G) * p.s, tot = vg + vs + u;
   const ch = (x, n) => { const c = change(n, '24h'); return c == null ? 0 : x - x / (1 + c / 100); };
   const d24 = ch(vg, 'gold') + ch(vs, 'silver');
-  $('#walletTotal').innerHTML = tot ? `${nf(tot * p.u, 0)} ${LOC()}<small>$${nf(tot, 2)} · today ${d24 >= 0 ? '+' : '−'}$${nf(Math.abs(d24), 2)}</small>` : '<small>Enter what you own to see its value.</small>';
+  $('#walletTotal').innerHTML = tot ? `${nf(tot * fxOf(p), 0)} ${LOC()}<small>$${nf(tot, 2)} · today ${d24 >= 0 ? '+' : '−'}$${nf(Math.abs(d24), 2)}</small>` : '<small>Enter what you own to see its value.</small>';
   $('#walletSplit').innerHTML = tot ? [[vg, ASSETS.gold.color], [vs, ASSETS.silver.color], [u, ASSETS.usd.color]].map(([v, c]) => `<i style="width:${(v / tot) * 100}%;background:${c}"></i>`).join('') : '';
   const amt = +$('#cAmt').value || 0, what = $('#cWhat .on').dataset.v;
   const usd = what === 'gold' ? (amt / OZ_G) * p.g : what === 'silver' ? (amt / OZ_G) * p.s : amt;
-  $('#convOut').innerHTML = `${nf(usd * p.u, 2)} ${LOC()}<small>${what === 'usd' ? '' : '$' + nf(usd, 2)}</small>`;
+  $('#convOut').innerHTML = `${nf(usd * fxOf(p), 2)} ${LOC()}<small>${what === 'usd' ? '' : '$' + nf(usd, 2)}</small>`;
 }
 
 // ---------- glue ----------
 function renderAll() {
   $('#updated').textContent = 'Updated ' + ago(S.latest?.updatedAt || S.hist.updatedAt);
   $('#localBtn').textContent = LOC();
+  ASSETS.usd.label = DXY() ? 'Dollar Index' : 'Dollar';
   renderCards(); renderChart(); renderRatio(); renderAlerts(); renderWallet();
 }
 function segment(sel, key, after) {
