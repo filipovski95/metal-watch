@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0d10">
+<meta name="description" content="Gold, silver and dollar tracker with phone alerts">
+<title>Metal Watch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script src="app-config.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icons/icon-192.png" alt=""><div><h1>Metal Watch</h1><p id="updated">Loading…</p></div></div>
+  <div class="top-actions">
+    <button id="installBtn" class="pill gold hidden">Install app</button>
+    <button id="refreshBtn" class="icon-btn" aria-label="Refresh">⟳</button>
+  </div>
+</header>
+
+<main>
+  <!-- MARKETS -->
+  <section id="tab-markets" class="tab active">
+    <div class="toggles">
+      <div class="seg" id="curSeg"><button data-v="USD" class="on">USD</button><button data-v="LOCAL" id="localBtn">MKD</button></div>
+      <div class="seg" id="unitSeg"><button data-v="oz" class="on">oz</button><button data-v="g">gram</button><button data-v="kg">kg</button></div>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="panel chart-panel">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title" id="chartTitle">Gold</div>
+          <div class="readout"><span id="roPrice">—</span><span id="roChange" class="chip">—</span></div>
+          <div class="ro-date" id="roDate">&nbsp;</div>
+        </div>
+        <button class="pill" id="compareBtn" title="Compare all three in %">Compare %</button>
+      </div>
+      <div id="chart"></div>
+      <div class="ranges" id="ranges">
+        <button data-r="1D">1D</button><button data-r="1W">1W</button><button data-r="1M" class="on">1M</button>
+        <button data-r="3M">3M</button><button data-r="1Y">1Y</button><button data-r="MAX">MAX</button>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="panel insight" id="ratioPanel"></div>
+  </section>
+
+  <!-- ALERTS -->
+  <section id="tab-alerts" class="tab">
+    <div class="panel notify">
+      <h2>🔔 Phone alerts</h2>
+      <p>Alerts are sent from GitHub to the free <b>ntfy</b> app, so they reach your phone even when this app is closed.</p>
+      <ol class="steps">
+        <li><a class="pill gold" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">1 · Get ntfy on Google Play</a></li>
+        <li><a class="pill gold" id="subLink" href="#">2 · Subscribe to my alerts</a></li>
+        <li><button class="pill" id="testBtn">3 · Send a test alert</button></li>
+      </ol>
+      <p class="muted small">If step 2 doesn't open ntfy, open ntfy, tap <b>+</b> and type the topic: <code id="topicName">…</code></p>
+    </div>
+
+    <div class="panel">
+      <h2>Your alert rules</h2>
+      <div id="rules"></div>
+      <a class="muted small" id="editRules" target="_blank" rel="noopener" href="#">Change rules on GitHub →</a>
+    </div>
+
+    <div class="panel">
+      <h2>Alert history</h2>
+      <div id="history" class="timeline"></div>
+    </div>
+  </section>
+
+  <!-- WALLET -->
+  <section id="tab-wallet" class="tab">
+    <div class="panel">
+      <h2>💰 My holdings</h2>
+      <p class="muted small">Saved on this phone only.</p>
+      <label class="field"><span>🥇 Gold</span><input id="hGold" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><em>grams</em></label>
+      <label class="field"><span>🥈 Silver</span><input id="hSilver" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><em>grams</em></label>
+      <label class="field"><span>💵 Dollars</span><input id="hUsd" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><em>USD</em></label>
+      <div class="total" id="walletTotal"></div>
+      <div class="split" id="walletSplit"></div>
+    </div>
+    <div class="panel">
+      <h2>⚖️ Quick converter</h2>
+      <label class="field"><span>Amount</span><input id="cAmt" type="number" inputmode="decimal" value="1" step="any"></label>
+      <div class="seg wide" id="cWhat"><button data-v="gold" class="on">Gold g</button><button data-v="silver">Silver g</button><button data-v="usd">USD</button></div>
+      <div class="total" id="convOut"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom">
+  <button data-tab="markets" class="on"><span>📈</span>Markets</button>
+  <button data-tab="alerts"><span>🔔</span>Alerts<i id="alertDot" class="dot hidden"></i></button>
+  <button data-tab="wallet"><span>💰</span>Wallet</button>
+</nav>
+
+<div id="toast" class="toast"></div>
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

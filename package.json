@@ -1,0 +1,6 @@
+{
+  "name": "metal-watch",
+  "private": true,
+  "type": "module",
+  "scripts": { "track": "node scripts/track.mjs" }
+}

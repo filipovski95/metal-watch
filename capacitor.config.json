@@ -1,0 +1,8 @@
+{
+  "appId": "com.metalwatch.app",
+  "appName": "Metal Watch",
+  "webDir": "docs",
+  "backgroundColor": "#0c0d10",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#0c0d10", "adjustMarginsForEdgeToEdge": "auto" }
+}
