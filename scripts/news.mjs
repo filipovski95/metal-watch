@@ -38,8 +38,8 @@ export const DRIVERS = {
 const RATE = String.raw`(?:interest[- ])?rates?`;
 const R = (s) => new RegExp(s, 'i');
 const FADE = String.raw`(?:fad\w+|dim\w*|eas(?:e|es|ed|ing)|cool\w*|wan(?:e|es|ed|ing)|shrink\w*|scal\w+ back|pare\w*|trim\w*|slash\w*|recede\w*|vanish\w*)`;
-const UP = String.raw`(?:ris(?:e|es|ing)|rose|climb\w*|jump\w*|surg\w+|gain\w*|rall(?:y|ies|ied)|strength\w*|firm(?:s|ed|er|ing)?|advanc\w+|soar\w*|spik\w+|hits? .{0,20}high|breach\w*|top(?:s|ped)?|edges? (?:up|higher)|higher|stronger|rebound\w*)`;
-const DOWN = String.raw`(?:fall(?:s|ing)?|fell|drop\w*|slip\w*|slid\w*|declin\w+|weak\w*|eas(?:e|es|ed|ing)|retreat\w*|tumbl\w+|sink\w*|sank|dip(?:s|ped)?|soft\w*|los(?:es|ing)|lower|plung\w+|slump\w*)`;
+const UP = String.raw`(?:ris(?:e|es|ing)|rose|climb\w*|jump\w*|surg\w+|gain\w*|rall(?:y|ies|ied)|strength\w*|firm(?:s|ed|er|ing)?|advanc\w+|soar\w*|spik\w+|hits? .{0,20}high|breach\w*|exceed\w*|top(?:s|ped)?|edges? (?:up|higher)|higher|stronger|rebound\w*)`;
+const DOWN = String.raw`(?:fall(?:s|ing)?|fell|drop\w*|slip\w*|slid\w*|declin\w+|weak\w*|eas(?:e|es|ed|ing)|retreat\w*|tumbl\w+|sink\w*|sank|dip(?:s|ped)?|soft\w*|cools?|los(?:es|ing)|lower|plung\w+|slump\w*)`;
 // a word right after the subject ("dollar slips") or right before it ("weaker dollar")
 const moves = (subj, dir, before) => R(String.raw`\b${subj}\b(?:\s+(?:index|also|again|slightly|modestly|sharply|briefly|is|are|to|extends?|\w+ly)){0,2}\s+${dir}\b|\b${before}\s+(?:(?:us|u\.s\.|treasury|bond|the)\s+)*${subj}\b`);
 const DOLLAR = String.raw`(?:dollar|greenback|dxy)`;
@@ -48,11 +48,11 @@ const YIELD = String.raw`(?:yields?)`;
 const RULES = [
   ['hawkish', R(String.raw`hawkish|hawks\b|\b${RATE}[- ]hikes?|\b${RATE} increases?|(?:rais\w+|hik\w+|lift\w*) ${RATE}|higher[- ]for[- ]longer|tighten\w*|(?:fewer|no|less|delay\w*) ${RATE}[- ]cuts?`)],
   ['dovish', R(String.raw`dovish|\b${RATE}[- ]cuts?|(?:cut\w*|lower\w*|slash\w*) ${RATE}|policy easing|monetary easing`)],
-  ['yieldsUp', moves(YIELD, UP, '(?:higher|rising|surging|climbing)')],
+  ['yieldsUp', R(moves(YIELD, UP, '(?:higher|rising|surging|climbing)').source + String.raw`|(?:lift|lifts|boost|boosts|push up|pushes up) (?:\w+ )?yields|\byields? weighs?\b|\b[5-9](?:\.\d+)?% yields`)],
   ['yieldsDown', moves(YIELD, DOWN, '(?:lower|falling|easing|declining)')],
   ['usdUp', R(moves(DOLLAR, UP, '(?:stronger|strong|firmer|firm|rising|surging)').source + String.raw`|dollar strength|strength in the dollar`)],
   ['usdDown', R(moves(DOLLAR, DOWN, '(?:weaker|weak|softer|soft|falling|sliding)').source + String.raw`|dollar weakness`)],
-  ['inflUp', R(String.raw`(?:hot\w*|sticky|high\w*|rising|stubborn|accelerat\w+) (?:\w+ )?(?:inflation|cpi|pce)|inflation (?:fears?|worr\w+|${UP})`)],
+  ['inflUp', R(String.raw`(?:hot\w*|sticky|high\w*|rising|stubborn|accelerat\w+) (?:\w+ )?(?:inflation|cpi|pce)|inflation (?:fears?|worr\w+|risks?|concerns?|${UP})|(?:fuels?|revives?|stokes?) (?:\w+ )?inflation`)],
   ['inflDown', R(String.raw`(?:cool\w*|soft\w*|easing|slow\w*|lower|tame) (?:\w+ )?(?:inflation|cpi|pce)|inflation (?:cool\w*|slow\w*|${DOWN})`)],
   ['jobsUp', R(String.raw`(?:strong\w*|solid|robust|upbeat|hot) (?:us |u\.s\. )?(?:jobs?|payrolls?|labor|economic|economy|gdp|retail sales)`)],
   ['jobsDown', R(String.raw`(?:weak\w*|soft\w*|disappointing|slowing) (?:us |u\.s\. )?(?:jobs?|payrolls?|labor|economic|economy|gdp|retail sales)|recession|unemployment ${UP}`)],
@@ -61,7 +61,7 @@ const RULES = [
   ['tariffs', R(String.raw`tariffs?|trade war`)],
   ['cbBuy', R(String.raw`central banks? (?:gold )?(?:buy\w*|purchas\w+|demand|add\w*)|(?:pboc|china|poland|india|turkey).{0,25}gold (?:reserves?|buying|purchases)`)],
   ['demandUp', R(String.raw`etf inflows?|bargain[- ]hunt\w*|dip[- ]buy\w*|record inflows?|(?:strong|robust|rising) (?:investor |physical |investment )?demand`)],
-  ['demandDown', R(String.raw`profit[- ]taking|etf outflows?|liquidat\w+|sell-?off|outflows?|(?:weak|soft|falling) (?:investor |physical |investment )?demand`)],
+  ['demandDown', R(String.raw`profit[- ]taking|etf (?:outflows?|exit)|liquidat\w+|sell-?off|outflows?|(?:weak|soft|falling) (?:investor |physical |investment )?demand`)],
   ['silverInd', R(String.raw`silver.{0,40}(?:deficit|shortage|industrial demand|solar|supply squeeze|tight supply)|(?:deficit|shortage|solar demand).{0,30}silver`)],
 ];
 const OPPOSITE = [['usdUp', 'usdDown'], ['yieldsUp', 'yieldsDown'], ['inflUp', 'inflDown'], ['demandUp', 'demandDown'], ['jobsUp', 'jobsDown']];
@@ -76,12 +76,13 @@ export function classify(title) {
   if (cutFades) { hit.delete('dovish'); hit.add('hawkish'); }
   else if (hikeFades) { hit.delete('hawkish'); hit.add('dovish'); }
   else if (hit.has('hawkish') && hit.has('dovish')) { hit.delete('hawkish'); hit.delete('dovish'); }
+  if (/over.?hyped|overdone|scope to weaken|room for weakness/i.test(t)) { hit.delete('hawkish'); hit.delete('dovish'); }
   if (hit.has('calm')) hit.delete('risk');
   for (const [a, b] of OPPOSITE) if (hit.has(a) && hit.has(b)) { hit.delete(a); hit.delete(b); }
   return [...hit];
 }
 
-const JUNK = /\bmedal|olympic|golden\b|dollar (?:general|tree)|silver lake\b|\bira\b|jewel|carat|karat|\b(?:22|24|18)k\b|city[- ]wise|gold rate|silver rate|today in (?:india|delhi|mumbai|chennai|pakistan|dubai)|horoscope|lottery|coupon|how to (?:buy|invest)|best .{0,20}stocks|stocks? to (?:buy|watch)|quarter(?:ly)? results|drill|private placement|\bcrypto|bitcoin|xrp/i;
+const JUNK = /\bmedal|olympic|golden\b|dollar (?:general|tree)|silver lake\b|\bira\b|jewel|carat|karat|\b(?:22|24|18)k\b|city[- ]wise|gold rate|silver rate|today in (?:india|delhi|mumbai|chennai|pakistan|dubai)|horoscope|lottery|coupon|how to (?:buy|invest)|best .{0,20}stocks|stocks? to (?:buy|watch)|quarter(?:ly)? results|drill|private placement|\bcrypto|bitcoin|xrp|icymi|intersect(?:s|ing|ed)\b|heap leach|\b(?:tsx|nyse|asx|nasdaq)\b|\bg\/t\b|\bkoz\b|undervalued|mining stocks?|gold stocks?|miners could|how to get|gauntlet|exchange rate|live rate|\btola\b|\bbhari\b|borrowers|price searches|resources (?:reports|targets|announces)|gold (?:accelerates|corp|ltd)/i;
 export function assetsOf(title) {
   const a = [];
   if (/\bgold\b|bullion|precious metals?|\bxau/i.test(title)) a.push('gold');
@@ -109,8 +110,9 @@ export function parseRSS(xml, feedName) {
 const words = (s) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2));
 function similar(a, b) { let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.max(1, Math.min(a.size, b.size)) > 0.8; }
 
-export function buildItems(raw, now = new Date(), days = 7, max = 90) {
-  const out = [], seen = [];
+export function buildItems(raw, now = new Date(), days = 7, maxReasons = 120, maxOther = 40) {
+  // headlines with a clear reason get most of the room, so the 7-day view isn't crowded out
+  const out = [], seen = []; let reasons = 0, other = 0;
   const sorted = raw.map((i) => ({ ...i, t: new Date(i.t) })).filter((i) => now - i.t < days * 864e5 && i.t - now < 36e5).sort((a, b) => b.t - a.t);
   for (const i of sorted) {
     if (JUNK.test(i.title)) continue;
@@ -118,9 +120,11 @@ export function buildItems(raw, now = new Date(), days = 7, max = 90) {
     if (!assets.length && !MACRO.test(i.title)) continue;
     const w = words(i.title);
     if (seen.some((s) => similar(s, w))) continue;
+    const drivers = classify(i.title);
+    if (drivers.length ? reasons >= maxReasons : other >= maxOther) continue;
+    if (drivers.length) reasons++; else other++;
     seen.push(w);
-    out.push({ title: i.title, source: i.source, url: i.url, t: i.t.toISOString(), assets, drivers: classify(i.title) });
-    if (out.length >= max) break;
+    out.push({ title: i.title, source: i.source, url: i.url, t: i.t.toISOString(), assets, drivers });
   }
   return out;
 }
