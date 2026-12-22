@@ -2,6 +2,7 @@
 // Fetches gold, silver and USD prices, keeps history, and sends phone alerts via ntfy.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { collectNews } from './news.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DATA = path.join(ROOT, 'docs', 'data');
@@ -256,3 +257,10 @@ await writeJSON('latest.json', {
   rules: cfg.rules, topic: TOPIC, ntfyServer: NTFY,
 });
 console.log('Saved.', changes);
+
+// ---------- 5. news (a problem here must never stop prices or alerts) ----------
+try {
+  const news = await collectNews(await readJSON('news.json', null), now);
+  if (news) { await writeJSON('news.json', news); console.log(`News: ${news.items.length} headlines saved.`); }
+  else console.warn('News: no feed answered, keeping the old headlines.');
+} catch (e) { console.warn('News failed:', e.message); }

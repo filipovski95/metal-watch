@@ -1,6 +1,6 @@
 // Offline support: app shell cached, data always fetched fresh (falls back to cache offline).
-const V = 'mw-v2';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'app-config.js', 'manifest.webmanifest', 'vendor/lightweight-charts.standalone.production.js', 'icons/icon-192.png'];
+const V = 'mw-v3';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'news.js', 'app-config.js', 'manifest.webmanifest', 'vendor/lightweight-charts.standalone.production.js', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', (e) => {

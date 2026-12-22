@@ -31,6 +31,7 @@
     </div>
 
     <div class="cards" id="cards"></div>
+    <button class="why-link hidden" id="whyLink"><span aria-hidden="true">📰</span><span><b id="whyLinkTitle"></b><small id="whyLinkTxt"></small></span><em>›</em></button>
 
     <div class="panel chart-panel">
       <div class="chart-head">
@@ -50,6 +51,27 @@
     </div>
 
     <div class="panel insight" id="ratioPanel"></div>
+  </section>
+
+  <!-- NEWS -->
+  <section id="tab-news" class="tab">
+    <div class="panel">
+      <div class="news-head"><h2>Why prices are moving</h2>
+        <div class="seg" id="whySeg"><button data-v="24h" class="on">24h</button><button data-v="7d">7 days</button></div></div>
+      <div id="why"></div>
+      <p class="muted small note">Reasons are matched automatically from news headlines. They show the usual effect and can be wrong. Not financial advice.</p>
+    </div>
+    <div class="panel" id="eventsPanel">
+      <h2>What could move prices next</h2>
+      <div id="events"></div>
+    </div>
+    <div class="panel">
+      <h2>Latest news</h2>
+      <div class="seg wide" id="newsSeg"><button data-v="all" class="on">All</button><button data-v="gold">Gold</button><button data-v="silver">Silver</button><button data-v="usd">Dollar</button></div>
+      <div id="newsList"></div>
+      <button class="pill more hidden" id="newsMore">Show more</button>
+      <p class="muted small note" id="newsUpdated"></p>
+    </div>
   </section>
 
   <!-- ALERTS -->
@@ -100,6 +122,7 @@
 
 <nav class="bottom">
   <button data-tab="markets" class="on"><span>📈</span>Markets</button>
+  <button data-tab="news"><span>📰</span>News</button>
   <button data-tab="alerts"><span>🔔</span>Alerts<i id="alertDot" class="dot hidden"></i></button>
   <button data-tab="wallet"><span>💰</span>Wallet</button>
 </nav>
@@ -118,6 +141,7 @@
 </div>
 <div id="toast" class="toast"></div>
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script src="news.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

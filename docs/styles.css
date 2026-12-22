@@ -125,3 +125,24 @@ input[type=number]{-moz-appearance:textfield}
 .sstep.done .pill{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
 .tip{margin:12px 0 4px}
 .sheet-actions{display:flex;gap:10px;margin-top:10px}.sheet-actions .pill{flex:1;justify-content:center;padding:12px}
+/* news */
+.news-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.news-head h2{margin:0}
+.note{margin:12px 0 0}
+.why{padding:14px 0;border-bottom:1px solid var(--line)}.why:last-child{border:0;padding-bottom:0}
+.why-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
+.why p{margin:6px 0 0}
+.reason{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;margin-top:10px}
+.reason p{margin:2px 0 4px;font-size:14px}
+.reason a{display:block;overflow-wrap:anywhere}
+.event{border-bottom:1px solid var(--line)}.event:last-child{border:0}
+.event summary{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;cursor:pointer;list-style:none}
+.event summary::-webkit-details-marker{display:none}
+.event b,.event small{display:block}.event small{color:var(--muted);font-size:13px}
+.event p{margin:0 0 6px 34px}.event a{display:inline-block;margin:0 0 12px 34px}
+.news{display:flex;flex-direction:column;gap:5px;padding:13px 0;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
+.news b{font-weight:650;overflow-wrap:anywhere}
+.impact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.more{width:100%;justify-content:center;margin-top:12px;padding:11px}
+.why-link{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:10px 0 0;padding:12px 14px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);font-size:20px}
+.why-link>span:nth-child(2){flex:1;font-size:15px}.why-link small{display:block;color:var(--muted);font-size:13px}.why-link em{font-style:normal;font-size:24px;color:var(--gold2)}
+nav.bottom button{padding:2px 12px}.dot{right:10px}

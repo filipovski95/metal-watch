@@ -27,7 +27,8 @@ const ASSETS = {
 };
 
 const S = {
-  hist: null, latest: null, alerts: [], live: {},
+  hist: null, latest: null, alerts: [], live: {}, news: null, events: null,
+  newsFor: 'all', whyWin: store.get('whyWin', '24h'), newsMax: 12,
   sel: store.get('sel', 'gold'), range: store.get('range', '1M'),
   cur: store.get('cur', 'USD'), unit: store.get('unit', 'oz'), compare: false,
 };
@@ -95,6 +96,7 @@ async function load(manual) {
     S.hist = hist; S.latest = latest; S.alerts = alerts || [];
     store.set('cache', { hist, latest, alerts });
     if (manual) toast('Prices updated');
+    loadNews();
   } catch (e) {
     const c = store.get('cache', null);
     if (c && !S.hist) { Object.assign(S, { hist: c.hist, latest: c.latest, alerts: c.alerts }); toast('Offline — showing saved prices'); }
@@ -102,6 +104,14 @@ async function load(manual) {
     else if (manual) toast('Could not reach the server');
   } finally { btn.classList.remove('spin'); }
   if (S.hist) renderAll();
+}
+
+async function loadNews() {
+  const [news, events] = await Promise.all([getJSON('news.json').catch(() => null), getJSON('events.json').catch(() => null)]);
+  if (news) S.news = news;
+  if (events) S.events = events;
+  if (news || events) store.set('newsCache', { news: S.news, events: S.events });
+  if (S.hist) News.render();
 }
 
 // live tick for metals (best effort; falls back silently)
@@ -112,7 +122,7 @@ async function liveTick() {
     if (g?.price) S.live.g = g.price;
     if (s?.price) S.live.s = s.price;
     S.live.at = Date.now();
-    if (S.hist) { renderCards(prev); }
+    if (S.hist) { renderCards(prev); News.render(); }
   } catch {}
 }
 
@@ -173,7 +183,7 @@ function renderCards(prevLive = {}) {
       ${nextAlert(name)}
     </div>`;
   }).join('');
-  $$('.card').forEach((el) => el.onclick = () => { S.sel = el.dataset.a; S.compare = false; store.set('sel', S.sel); renderCards(); renderChart(); });
+  $$('.card').forEach((el) => el.onclick = () => { S.sel = el.dataset.a; S.compare = false; store.set('sel', S.sel); renderCards(); renderChart(); News.render(); });
 }
 
 // ---------- chart ----------
@@ -403,12 +413,15 @@ function renderWallet() {
   $('#convOut').innerHTML = `${nf(usd * fxOf(p), 2)} ${LOC()}<small>${what === 'usd' ? '' : '$' + nf(usd, 2)}</small>`;
 }
 
+// ---------- news tab (drawing code is in news.js) ----------
+const News = window.MWNews({ $, $$, S, ASSETS, sgn, cls, ago, change });
+
 // ---------- glue ----------
 function renderAll() {
   $('#updated').textContent = 'Updated ' + ago(S.latest?.updatedAt || S.hist.updatedAt);
   $('#localBtn').textContent = LOC();
   ASSETS.usd.label = DXY() ? 'Dollar Index' : 'Dollar';
-  renderCards(); renderChart(); renderRatio(); renderAlerts(); renderWallet();
+  renderCards(); renderChart(); renderRatio(); renderAlerts(); renderWallet(); News.render();
 }
 function segment(sel, key, after) {
   $$(sel + ' button').forEach((b) => {
@@ -419,6 +432,10 @@ function segment(sel, key, after) {
 function init() {
   segment('#curSeg', 'cur', () => S.hist && (renderCards(), renderChart()));
   segment('#unitSeg', 'unit', () => S.hist && (renderCards(), renderChart()));
+  segment('#whySeg', 'whyWin', () => News.render());
+  $$('#newsSeg button').forEach((b) => b.onclick = () => { S.newsFor = b.dataset.v; S.newsMax = 12; $$('#newsSeg button').forEach((x) => x.classList.toggle('on', x === b)); News.render(); });
+  $('#newsMore').onclick = () => { S.newsMax += 20; News.render(); };
+  $('#whyLink').onclick = () => $('nav.bottom [data-tab=news]').click();
   $$('#cWhat button').forEach((b) => b.onclick = () => { $$('#cWhat button').forEach((x) => x.classList.toggle('on', x === b)); renderWallet(); });
   $$('#ranges button').forEach((b) => b.onclick = () => { S.range = b.dataset.r; store.set('range', S.range); renderChart(); });
   $('#compareBtn').onclick = () => { S.compare = !S.compare; renderChart(); };
@@ -436,6 +453,7 @@ function init() {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; $('#installBtn').classList.remove('hidden'); });
   $('#installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').classList.add('hidden'); };
   if ('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  const nc = store.get('newsCache', null); if (nc) { S.news = nc.news; S.events = nc.events; }
   const c = store.get('cache', null); if (c?.hist) { Object.assign(S, { hist: c.hist, latest: c.latest, alerts: c.alerts || [] }); renderAll(); }
   Setup.init();
   load(); liveTick();

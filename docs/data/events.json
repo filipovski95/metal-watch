@@ -1,0 +1,202 @@
+{
+ "kinds": {
+  "fed": {
+   "icon": "🏦",
+   "name": "US interest rate decision",
+   "up": "Rates up, or a hint of more: usually bad for gold and silver, good for the dollar.",
+   "down": "Rates down, or a hint of cuts: usually good for gold and silver, bad for the dollar.",
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+  },
+  "cpi": {
+   "icon": "🛒",
+   "name": "US inflation report (CPI)",
+   "up": "Higher than expected: the dollar often rises and metals often dip.",
+   "down": "Lower than expected: metals often rise and the dollar often dips.",
+   "url": "https://www.bls.gov/schedule/news_release/cpi.htm"
+  },
+  "jobs": {
+   "icon": "👷",
+   "name": "US jobs report",
+   "up": "More jobs than expected: the dollar often rises and metals often dip.",
+   "down": "Fewer jobs than expected: metals often rise and the dollar often dips.",
+   "url": "https://www.bls.gov/schedule/news_release/empsit.htm"
+  },
+  "pce": {
+   "icon": "🧾",
+   "name": "US inflation report (PCE)",
+   "up": "Higher than expected: the dollar often rises and metals often dip.",
+   "down": "Lower than expected: metals often rise and the dollar often dips.",
+   "url": "https://www.bea.gov/news/schedule"
+  }
+ },
+ "events": [
+  {
+   "t": "2026-12-23T13:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-01-08T13:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-01-13T13:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-01-27T19:00:00Z",
+   "kind": "fed"
+  },
+  {
+   "t": "2027-01-28T13:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-02-05T13:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-02-11T13:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-02-25T13:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-03-05T13:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-03-10T13:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-03-17T18:00:00Z",
+   "kind": "fed"
+  },
+  {
+   "t": "2027-03-31T12:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-04-02T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-04-13T12:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-04-28T18:00:00Z",
+   "kind": "fed"
+  },
+  {
+   "t": "2027-04-29T12:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-05-07T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-05-12T12:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-05-27T12:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-06-04T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-06-09T18:00:00Z",
+   "kind": "fed"
+  },
+  {
+   "t": "2027-06-10T12:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-07-02T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-07-14T12:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-07-28T18:00:00Z",
+   "kind": "fed"
+  },
+  {
+   "t": "2027-07-29T12:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-08-06T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-08-11T12:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-08-25T12:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-09-03T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-09-14T12:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-09-15T18:00:00Z",
+   "kind": "fed"
+  },
+  {
+   "t": "2027-09-30T12:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-10-08T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-10-14T12:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-10-28T12:30:00Z",
+   "kind": "pce"
+  },
+  {
+   "t": "2027-11-05T12:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-11-10T13:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-11-17T19:00:00Z",
+   "kind": "fed"
+  },
+  {
+   "t": "2027-12-03T13:30:00Z",
+   "kind": "jobs"
+  },
+  {
+   "t": "2027-12-10T13:30:00Z",
+   "kind": "cpi"
+  },
+  {
+   "t": "2027-12-22T13:30:00Z",
+   "kind": "pce"
+  }
+ ]
+}
